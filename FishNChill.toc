@@ -1,0 +1,29 @@
+## Interface: 16001
+## Title: |cff00E5EEFish 'n' Chill|r
+## Author: Audron
+## Version: 1.0.0
+## Notes: Fishing on one key: cast, reel in and loot. A louder splash while you fish, and a log of your catches.
+## Notes-frFR: La pêche sur une seule touche : lancer, ferrer, ramasser. Un plouf plus fort pendant la pêche, et un journal de vos prises.
+## IconTexture: Interface\Icons\Trade_Fishing
+## Category: Professions
+## X-License: MIT
+## SavedVariables: FishNChillDB
+## SavedVariablesPerCharacter: FishNChillCharDB
+
+Locales.lua
+Core.lua
+Widgets.lua
+Format.lua
+Prices.lua
+Session.lua
+LogWindow.lua
+AHScan.lua
+FullScan.lua
+Sound.lua
+Cast.lua
+Key.lua
+Weapons.lua
+Lure.lua
+FishingLog.lua
+Options.lua
+Bootstrap.lua
