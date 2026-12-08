@@ -4,7 +4,7 @@
 ## Version: 1.0.0
 ## Notes: Fishing on one key: cast, reel in and loot. A louder splash while you fish, and a log of your catches.
 ## Notes-frFR: La pêche sur une seule touche : lancer, ferrer, ramasser. Un plouf plus fort pendant la pêche, et un journal de vos prises.
-## IconTexture: Interface\Icons\Trade_Fishing
+## IconTexture: Interface\AddOns\FishNChill\Media\Logo
 ## Category: Professions
 ## X-License: MIT
 ## SavedVariables: FishNChillDB

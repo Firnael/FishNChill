@@ -1,3 +1,5 @@
+<img src="logo.png" alt="" width="96" align="right">
+
 # Fish 'n' Chill
 
 Addon WoW Forever : une seule touche pour lancer, ferrer et ramasser le butin, un « plouf » plus
