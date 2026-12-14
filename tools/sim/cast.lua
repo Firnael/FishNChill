@@ -27,4 +27,4 @@ EQUIP[16] = 12345
 Fire("PLAYER_EQUIPMENT_CHANGED", 16)
 log("---- options + slash")
 SlashCmdList.FISHNCHILL()
-SlashCmdList.FISHNCHILLLOG()
+SlashCmdList.FISHNCHILL("log")

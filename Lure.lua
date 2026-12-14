@@ -9,11 +9,11 @@
 -- item ID) while the bags have it, else the best lure they hold. A click on a lure in the row makes
 -- it the pick too, and it's offered first, with the bags' best after it.
 --
--- Which lure is on: the game gives only the main hand's enchant time, not what it is, so the lure
--- used through the addon (the row, the fishing key) is noted, and an enchant that appears within
+-- Which lure is on: the game gives the main hand's enchant and its time, and several lures put on
+-- the same enchant, so the lure used through the addon (the row, the fishing key) is noted, and an enchant that appears within
 -- PENDING_TIME of it is that lure (FishNChillCharDB.fishingLureTimer = { e = time() it ends,
--- d = full seconds, id }). One put on from the bags is the only 5-minute one if it lasts 5
--- minutes, else unknown: the row then shows the Fishing icon and "Lure".
+-- d = full seconds, id }). One put on from the bags is told by its enchant when only
+-- one lure gives it, else unknown: the row then shows the Fishing icon and "Lure".
 --
 -- Using an item is protected, so the lures offered are SecureActionButtons: the lure as their
 -- item, the main hand as their target slot (the template uses the item, then, if that left the
@@ -39,11 +39,19 @@ local LURES = {
     6533,   -- Aquadynamic Fish Attractor: +100 for 5 min
     6532,   -- Bright Baubles: +75 for 10 min
     7307,   -- Flesh Eating Worm: +75 for 10 min
+    291005, -- Camper's Lure: +60 for 5 min
     6811,   -- Aquadynamic Fish Lens: +50 for 10 min
     6530,   -- Nightcrawlers: +50 for 10 min
     6529,   -- Shiny Bauble: +25 for 10 min
 }
-local SHORT_LURE, SHORT_TIME = 6533, 300   -- the only lure that lasts 5 minutes
+-- What each lure enchant adds to Fishing, and the lure that gives it (`only`: no other does).
+local ENCHANTS = {
+    [263] = { value = 25, item = 6529 },
+    [264] = { value = 50, item = 6530 },
+    [265] = { value = 75, item = 6532 },
+    [266] = { value = 100, item = 6533, only = true },
+    [8773] = { value = 60, item = 291005, only = true },   -- Camper's Lure
+}
 
 local logFrame, row              -- the Fishing Log's frame and its lure row
 local holder, ev
@@ -104,16 +112,17 @@ function ns.LureUsed(id)
     if tonumber(id) then pending = { id = tonumber(id), at = GetTime() } end
 end
 
--- The lure on the pole: its seconds left, its full time and its item ID (nil when unknown), or
--- nil. Only a lure goes on a pole, so the main hand's temporary enchant while the pole is in it is
+-- The lure on the pole: its seconds left, its full time, its item ID (nil when unknown) and its
+-- enchant (an entry of ENCHANTS, nil for another), or nil. Only a lure goes on a pole, so the main hand's temporary enchant while the pole is in it is
 -- one. The game gives only the time left, so the full time is the time left when it was first
 -- seen, kept with when it ends: the same lure after a /reload ends at the same time and keeps its
 -- bar where it was; a new one ends later.
 local function LureTime()
     if not (ns.FishingPoleEquipped and ns.FishingPoleEquipped()) then return nil end
-    local has, ms = GetWeaponEnchantInfo()
+    local has, ms, _, enchantID = GetWeaponEnchantInfo()
     if ns.IsSecretV(has) or ns.IsSecretV(ms) then return nil end
     if not has or type(ms) ~= "number" or ms <= 0 then return nil end
+    local enchant = not ns.IsSecretV(enchantID) and enchantID and ENCHANTS[enchantID] or nil
     local left = ms / 1000
     local ends = time() + left
     local db = ns.CharDB()
@@ -122,14 +131,21 @@ local function LureTime()
         local id
         if pending and GetTime() - pending.at <= PENDING_TIME then
             id = pending.id
-        elseif left <= SHORT_TIME + 3 then
-            id = SHORT_LURE
+        elseif enchant and enchant.only then
+            id = enchant.item
         end
         pending = nil
         t = { e = ends, d = left, id = id }
         db.fishingLureTimer = t
     end
-    return left, math.max(t.d, left), tonumber(t.id)
+    return left, math.max(t.d, left), tonumber(t.id), enchant
+end
+
+-- The lure's part of the Fishing bonus (Bonus.lua), { icon, value }, or nil.
+function ns.LureBonus()
+    local left, _, id, enchant = LureTime()
+    if not (left and enchant) then return nil end
+    return { icon = Icon(id or enchant.item) or FALLBACK_ICON, value = enchant.value }
 end
 
 -- The tooltip over the row's slot: the lure on the pole and its time, or what to do without one.

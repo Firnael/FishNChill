@@ -18,6 +18,8 @@ local MAX_ROWS, MAX_BARS, MAX_ALSO = 10, 2, 7
 local LURE_ICON, LURE_SPOTS = 24, 3
 local PANEL_H, ENTRY_H, ENTRY_ICONS = 300, 66, 8
 local HALO, RAYS, FX_SECONDS = 56, 84, 3.8
+local OPEN_W = 44
+local SPARK_SECONDS, GLOW_SECONDS = 0.6, 1
 local QUESTION_MARK = 134400
 local BAR_TEXTURE = "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar"
 
@@ -65,6 +67,7 @@ local function ShowItemTip(self)
     if item.link then GameTooltip:SetHyperlink(item.link) elseif item.id then GameTooltip:SetItemByID(item.id) end
     local market = item.id and ns.AHMarketLine and ns.AHMarketLine(item.id)
     if market then GameTooltip:AddLine(market, 0.7, 0.7, 0.7, true) end
+    if item.id and ns.AddOpenedLine then ns.AddOpenedLine(item.id) end
     GameTooltip:Show()
 end
 
@@ -206,6 +209,63 @@ local function Bar(f, r, g, b)
     rim:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10 })
     rim:SetBackdropBorderColor(ns.GOLD.r * 0.8, ns.GOLD.g * 0.8, ns.GOLD.b * 0.8, 0.9)
     return row
+end
+
+-- The skill bar's extra: row:SkillUp(share), for a point of skill gained. A spark runs along the bar
+-- to the new skill (`share` of its width), then the bar glows gold and the session's gain pops.
+-- Moved by hand each frame, as the card's effects are (see Effects).
+local function DressSkillBar(row)
+    local fx = CreateFrame("Frame", nil, row.bar)
+    fx:SetAllPoints()
+    fx:SetFrameLevel(row.bar:GetFrameLevel() + 1)
+    fx:Hide()
+
+    local spark = fx:CreateTexture(nil, "OVERLAY")
+    spark:SetTexture("Interface\\CastingBar\\UI-CastingBar-Spark")
+    spark:SetBlendMode("ADD")
+    spark:SetSize(22, 26)
+    local glow = fx:CreateTexture(nil, "ARTWORK")
+    glow:SetPoint("TOPLEFT")
+    glow:SetPoint("BOTTOMLEFT")
+    glow:SetColorTexture(ns.GOLD.r, ns.GOLD.g, ns.GOLD.b, 1)
+    glow:SetBlendMode("ADD")
+
+    local t, reach = 0, 0
+    local function Pop(size)
+        if row.gain.SetTextScale then row.gain:SetTextScale(size) end
+    end
+    local function Draw()
+        if t < SPARK_SECONDS then
+            local p = t / SPARK_SECONDS
+            spark:ClearAllPoints()
+            spark:SetPoint("CENTER", fx, "LEFT", reach * p * p * (3 - 2 * p), 0)   -- eased at both ends
+            return
+        end
+        local rest = math.max(0, 1 - (t - SPARK_SECONDS) / GLOW_SECONDS)
+        spark:SetAlpha(0)
+        glow:SetAlpha(0.6 * rest)
+        Pop(1 + 0.5 * rest * rest)
+        row.gain:SetTextColor(0.12 + (ns.GOLD.r - 0.12) * rest, 1 + (ns.GOLD.g - 1) * rest, ns.GOLD.b * rest)   -- gold to green
+    end
+    fx:SetScript("OnUpdate", function(self, elapsed)
+        t = t + elapsed
+        Draw()
+        if t >= SPARK_SECONDS + GLOW_SECONDS then self:Hide() end
+    end)
+    fx:SetScript("OnHide", function(self)   -- over, or the log closed halfway
+        if self:IsShown() then self:Hide() end
+        Pop(1)
+    end)
+
+    function row:SkillUp(share)
+        t, reach = 0, (WIDTH - PAD * 2) * math.min(1, math.max(0, share))
+        glow:SetWidth(math.max(1, reach))
+        glow:SetAlpha(0)
+        spark:SetAlpha(1)
+        Pop(1)
+        Draw()
+        fx:Show()
+    end
 end
 
 -- The lure bar's extras: a bag slot at the left for the lure on the pole, and LURE_SPOTS places at
@@ -375,9 +435,11 @@ local function ItemRows(f)
         r.value:SetJustifyH("RIGHT")
         r.count = Label(r, "GameFontHighlightSmall", 0.6, 0.6, 0.65)
         r.count:SetPoint("RIGHT", r.value, "LEFT", -4, 0)
+        -- the place of the "Open" button, which Open.lua lays over it
+        r.open = CreateFrame("Frame", nil, r)
+        r.open:SetSize(OPEN_W, ROW_H - 4)
+        r.open:SetPoint("RIGHT", r.value, "LEFT", -34, 0)   -- past the count
         r.name = OneLine(Label(r, "GameFontHighlightSmall"))
-        r.name:SetPoint("LEFT", r.icon, "RIGHT", 6, 0)
-        r.name:SetPoint("RIGHT", r.count, "LEFT", -6, 0)
         ItemButton(r)
         rows[i] = r
     end
@@ -511,7 +573,7 @@ end
 -- (the player's close), onLayout (after each draw).
 -- Returns the log, with :Frame(), :LureRow(), :IsShown(), :Show(), :Hide(), :Set(model),
 -- :Celebrate(quality, great).
--- model: timer, stats = { { label, value, tip } x3 }, skills = { { name, cur, max, bonus, gain } },
+-- model: timer, stats = { { label, value, tip } x3 }, skills = { { name, cur, max, bonus, parts, gain, shine } },
 -- lure = { name, right, value, max, none, icon, tip, slots }, latest = { a card from
 -- Session.Card }, items (Session.Rows), footer, empty.
 function ns.NewLogWindow(spec)
@@ -591,7 +653,10 @@ function ns.NewLogWindow(spec)
 
         f.tiles = Tiles(f)
         f.skills = {}
-        for i = 1, MAX_BARS do f.skills[i] = Bar(f, 0.25, 0.4, 0.9) end   -- the old skill window's blue
+        for i = 1, MAX_BARS do
+            f.skills[i] = Bar(f, 0.25, 0.4, 0.9)                           -- the old skill window's blue
+            DressSkillBar(f.skills[i])
+        end
         f.lure = Bar(f, 1, 0.7, 0)                                         -- the cast bar's yellow
         DressLureBar(f.lure)
         f.card = Card(f)
@@ -607,6 +672,7 @@ function ns.NewLogWindow(spec)
 
     function log:Frame() return Ensure() end
     function log:LureRow() return Ensure().lure end
+    function log:ItemRows() return Ensure().rows end
     function log:IsShown() return f ~= nil and f:IsShown() end
     function log:Show() Ensure():Show() end
     function log:Hide() if f then f:Hide() end end
@@ -624,7 +690,15 @@ function ns.NewLogWindow(spec)
     end
 
     -- "Fishing 225 (200 +25) / 300": the skill that counts in white, and with a bonus, the base and
-    -- the bonus in green, as the character sheet writes it.
+    -- the bonus in green, as the character sheet writes it. With the bonus' parts ({ icon, value }),
+    -- each behind its icon: "(200 + [pole] 20 + [lure] 75)".
+    local function Detail(sk)
+        if not (sk.parts and #sk.parts > 0) then return ("%+d"):format(sk.bonus) end
+        local out = {}
+        for i, part in ipairs(sk.parts) do out[i] = ("+ |T%s:12:12:0:0:64:64:5:59:5:59|t %d"):format(part.icon, part.value) end
+        return table.concat(out, " ")
+    end
+
     local function DrawSkills(m, y)
         for i, row in ipairs(f.skills) do
             local sk = m.skills and m.skills[i]
@@ -634,7 +708,7 @@ function ns.NewLogWindow(spec)
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", PAD, y)
                 if bonus ~= 0 then
-                    row.name:SetText(("%s |cffffffff%d|r |cff1eff00(%d %+d)|r / %d"):format(sk.name, sk.cur + bonus, sk.cur, bonus, sk.max))
+                    row.name:SetText(("%s |cffffffff%d|r |cff1eff00(%d %s)|r / %d"):format(sk.name, sk.cur + bonus, sk.cur, Detail(sk), sk.max))
                 else
                     row.name:SetText(("%s |cffffffff%d|r / %d"):format(sk.name, sk.cur, sk.max))
                 end
@@ -645,6 +719,10 @@ function ns.NewLogWindow(spec)
                 row.extra:SetValue(math.max(0, sk.cur + bonus))
                 if sk.gain and sk.gain > 0 then
                     row.gain:SetText(L["+%d this session"]:format(sk.gain))
+                    -- a long detail leaves room for the number alone
+                    if row.name:GetStringWidth() + row.gain:GetStringWidth() + 8 > WIDTH - PAD * 2 then
+                        row.gain:SetText(("+%d"):format(sk.gain))
+                    end
                     row.gain:SetTextColor(0.12, 1, 0)
                 elseif sk.cur >= sk.max then
                     row.gain:SetText(L["Maxed"])
@@ -652,6 +730,8 @@ function ns.NewLogWindow(spec)
                 else
                     row.gain:SetText("")
                 end
+                if sk.shine and row.drawn and row.drawnName == sk.name and sk.cur > row.drawn then row:SkillUp(sk.cur / top) end
+                row.drawn, row.drawnName = sk.cur, sk.name
                 y = y - BAR_H
             end
         end
@@ -735,7 +815,11 @@ function ns.NewLogWindow(spec)
                 row.name:SetText(it.name or "?")
                 row.name:SetTextColor(Q(it.quality))
                 row.count:SetText("x" .. it.count)
-                row.value:SetText(it.value and ns.Money(it.value) or "--")
+                row.open:SetShown(it.openable == true)
+                row.name:ClearAllPoints()
+                row.name:SetPoint("LEFT", row.icon, "RIGHT", 6, 0)
+                row.name:SetPoint("RIGHT", it.openable and row.open or row.count, "LEFT", -6, 0)
+                row.value:SetText(it.value and (it.guess and "~" or "") .. ns.Money(it.value) or "--")
                 if it.value then row.value:SetTextColor(1, 1, 1) else row.value:SetTextColor(0.45, 0.45, 0.5) end
                 y = y - ROW_H
             end

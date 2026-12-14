@@ -304,13 +304,13 @@ local function Rows(page, top)
 
     local function Redraw() if ns.FishingLogRefresh then ns.FishingLogRefresh() end end
     at = Switch(page, at, -14, L["Fishing Log"],
-        L["Opens a window while you fish with your catches, catches per hour, their value and your Fishing skill. Also /fishlog."],
+        L["Opens a window while you fish with your catches, catches per hour, their value and your Fishing skill. Also /fnc log."],
         ns.DB().fishingLog, function(on)
             ns.DB().fishingLog = on
             if ns.SetFishingLog then ns.SetFishingLog(on) end
         end)
     at = LogSwitch(page, at, "fishingFanfare", L["Celebrate Great Catches"],
-        L["Rare or better catches, and crates or chests to open, light up the log and play a fanfare."])
+        L["Rare or better catches, and crates or chests to open, light up the log and play a fanfare. The skill bar shines when you gain a point."])
     at = LogSwitch(page, at, "fishingAuctionator", L["Use Auctionator's Prices"],
         L["With Auctionator installed, the log can price your catch with its data too, using whichever price is fresher, its own or Scan AH's."],
         Redraw)

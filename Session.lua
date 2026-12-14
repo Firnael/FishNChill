@@ -1,7 +1,7 @@
 -- Fish 'n' Chill: a fishing session as data, and what the game tells about a catch.
 --
 -- A session is { start, last, active, items, order } plus what the Fishing Log adds to it (casts,
--- catches, latest, skill0, skillName, gain, hidden, closeSaid). Times are time() seconds, so a
+-- catches, latest, opened, skill0, skillName, gain, hidden, closeSaid). Times are time() seconds, so a
 -- session lives through a reload or a relog. Only time spent at it counts: each activity adds the
 -- seconds since the one before, at most `idle`, so a break doesn't drag the per-hour figures down.
 -- Items: items[id] = { n = name, i = icon, q = quality, l = link, c = count }, and order lists the
@@ -54,17 +54,16 @@ function Session.Add(s, item, count)
     e.q = item.quality or e.q
 end
 
--- The items as rows for the window, with their value, and the total (nil until something has a
--- price). Most first, then by name; "value" puts the most valuable first.
+-- The items as rows for the window, with their value (`guess` when it's an average of what others
+-- held, Open.lua), and the total (nil until something has a price). Most first, then by name; "value" puts the most valuable first.
 function Session.Rows(s, sortBy)
     local rows, total = {}, nil
     for _, id in ipairs(s.order) do
         local e = s.items[id]
         if e then
-            local price = ns.ItemPrice(id, e.l)
-            local value = price and price * e.c or nil
+            local value, guess = ns.OpenedValue(s, id, e.c, ns.ItemPrice(id, e.l))
             if value then total = (total or 0) + value end
-            rows[#rows + 1] = { id = id, link = e.l, name = e.n, icon = e.i, quality = e.q, count = e.c, value = value }
+            rows[#rows + 1] = { id = id, link = e.l, name = e.n, icon = e.i, quality = e.q, count = e.c, value = value, guess = guess }
         end
     end
     table.sort(rows, function(a, b)
@@ -174,49 +173,6 @@ function ns.ReadLootWindow()
         end
     end
     return found, best
-end
-
--- Something to open (a crate, a chest, a footlocker): nothing in its item class says so, but its
--- tooltip does, with the game's own "<Right Click to Open>" or "Locked" line. The lines come from
--- C_TooltipInfo where the client has it, else from a hidden tooltip of our own.
-local hiddenTip
-
--- The tooltip's lines and how many: a line can be empty, which would stop ipairs.
-local function TipLines(itemID)
-    local lines, n = {}, 0
-    if C_TooltipInfo and C_TooltipInfo.GetItemByID then
-        local ok, data = pcall(C_TooltipInfo.GetItemByID, itemID)
-        if ok and type(data) == "table" and type(data.lines) == "table" then
-            for _, line in ipairs(data.lines) do
-                n = n + 1
-                lines[n] = line.leftText
-            end
-        end
-        return lines, n
-    end
-    if not hiddenTip then
-        hiddenTip = CreateFrame("GameTooltip", "FishNChillScanTip", nil, "GameTooltipTemplate")
-    end
-    hiddenTip:SetOwner(WorldFrame, "ANCHOR_NONE")
-    hiddenTip:ClearLines()
-    if not pcall(hiddenTip.SetHyperlink, hiddenTip, "item:" .. itemID) then return lines, 0 end
-    for i = 1, hiddenTip:NumLines() do
-        n = n + 1
-        local left = _G["FishNChillScanTipTextLeft" .. i]
-        lines[n] = left and left:GetText() or nil
-    end
-    hiddenTip:Hide()
-    return lines, n
-end
-
-function ns.IsOpenable(itemID)
-    if not itemID or not (ITEM_OPENABLE or LOCKED) then return false end
-    local lines, n = TipLines(itemID)
-    for i = 1, n do
-        local text = lines[i]
-        if text ~= nil and not ns.IsSecretV(text) and (text == ITEM_OPENABLE or text == LOCKED) then return true end
-    end
-    return false
 end
 
 -----------------------------

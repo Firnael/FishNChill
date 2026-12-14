@@ -21,8 +21,9 @@ local function Ask(api, byLink, byID, itemID, link)
     return ok and tonumber(answer) or nil
 end
 
--- Auctionator's unit price and its age in days (nil when it doesn't say), or nil.
-local function Auctionator(itemID, link)
+-- Auctionator's unit price and its age in days (nil when it doesn't say), or nil. (Not named after
+-- the addon: that would hide its global from this very function.)
+local function AuctionatorPrice(itemID, link)
     local api = type(Auctionator) == "table" and type(Auctionator.API) == "table" and Auctionator.API.v1
     if type(api) ~= "table" then return nil end
     local price = Ask(api, "GetAuctionPriceByItemLink", "GetAuctionPriceByItemID", itemID, link)
@@ -38,7 +39,7 @@ function ns.ItemPrice(itemID, link)
     local entry = type(db.prices) == "table" and db.prices[itemID] or nil
     local ours = type(entry) == "table" and tonumber(entry.price) or nil
     if db.fishingAuctionator == false then return ours end
-    local theirs, theirDays = Auctionator(itemID, link)
+    local theirs, theirDays = AuctionatorPrice(itemID, link)
     if not theirs then return ours end
     if not ours then return theirs end
     local ourDays = math.floor((time() - (tonumber(entry.timestamp) or 0)) / 86400)

@@ -16,6 +16,7 @@ Widgets.lua
 Format.lua
 Prices.lua
 Session.lua
+Openable.lua
 LogWindow.lua
 AHScan.lua
 FullScan.lua
@@ -24,6 +25,8 @@ Cast.lua
 Key.lua
 Weapons.lua
 Lure.lua
+Bonus.lua
+Open.lua
 FishingLog.lua
 Options.lua
 Bootstrap.lua

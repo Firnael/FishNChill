@@ -2,7 +2,7 @@
 -- key on (always, while the addon is installed), the Fishing Log unless it was turned off, builds
 -- the options page, registers the chat commands and says in the chat how to fish.
 --   /fnc, /fishnchill   the options
---   /fishlog            the Fishing Log, open or closed
+--   /fnc log            the Fishing Log, open or closed
 
 local _, ns = ...
 local L = ns.L
@@ -25,9 +25,9 @@ local function Start()
     ns.BuildOptions()
 
     SLASH_FISHNCHILL1, SLASH_FISHNCHILL2 = "/fnc", "/fishnchill"
-    SlashCmdList.FISHNCHILL = function() ns.OpenOptions() end
-    SLASH_FISHNCHILLLOG1 = "/fishlog"
-    SlashCmdList.FISHNCHILLLOG = function() ns.FishingLogToggle() end
+    SlashCmdList.FISHNCHILL = function(msg)
+        if (msg or ""):lower():match("^%s*log%s*$") then ns.FishingLogToggle() else ns.OpenOptions() end
+    end
 
     Greet()
 end

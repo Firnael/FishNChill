@@ -27,6 +27,8 @@ Obj = { __index = function(t, k)
   if k == "RegisterUnitEvent" then return function(self, e) self.__events[e] = true; events[e] = events[e] or {}; events[e][self] = true end end
   if k == "UnregisterEvent" then return function(self, e) self.__events[e] = nil; if events[e] then events[e][self] = nil end end end
   if k == "UnregisterAllEvents" then return function(self) for e in pairs(self.__events) do events[e][self] = nil end; self.__events = {} end end
+  if type(k) == "string" and k:match("^%l") then return nil end   -- a field of ours, not a method
+  if k == "SetShown" then return function(self, v) if v then self:Show() else self:Hide() end end end
   if k == "IsShown" then return function(self) return self.__shown end end
   if k == "Show" then return function(self) self.__shown = true; if self.__scripts.OnShow then self.__scripts.OnShow(self) end end end
   if k == "Hide" then return function(self) self.__shown = false; if self.__scripts.OnHide then self.__scripts.OnHide(self) end end end
@@ -61,13 +63,16 @@ _G.InCombat = false
 _G.InCombatLockdown = function() return InCombat end
 _G.C_Timer = { After = function(t, f) TIMERS[#TIMERS+1] = f end, NewTimer = function(t, f) local h = { f = f, Cancel = function(s) s.dead = true end }; TIMERS[#TIMERS+1] = h; return h end,
   NewTicker = function(t, f) return { Cancel = function() end } end }
+_G.FRAMES_WITH_UPDATE = function() local out = {} for _, f in ipairs(frames) do if f.__scripts.OnUpdate and f.__shown then out[#out+1] = f end end return out end
 _G.TIMERS = {}
 _G.RunTimers = function() local ts = TIMERS; TIMERS = {}; for _, t in ipairs(ts) do if type(t) == "function" then t() elseif not t.dead then t.f() end end end
 _G.C_Spell = { GetSpellName = function(id) if id == 7620 or id == 7731 then return "Pêche" end end }
 _G.EQUIP = { [16] = 6256 }
 _G.GetInventoryItemID = function(_, s) return EQUIP[s] end
 _G.GetInventoryItemLink = function(_, s) return EQUIP[s] and ("|Hitem:" .. EQUIP[s] .. "|h") end
-_G.C_Item = { GetItemInfoInstant = function(id) if id == 6256 then return id, nil, nil, nil, nil, 2, 20 end return id, nil, nil, nil, nil, 2, 7 end,
+_G.GetInventoryItemTexture = function(_, s) return EQUIP[s] and "tex" .. s end
+_G.C_Item = { GetItemCount = function() return 0 end, GetItemInfo = function() end,
+  GetItemInfoInstant = function(id) if id == 6256 then return id, nil, nil, nil, nil, 2, 20 end return id, nil, nil, nil, nil, 2, 7 end,
   EquipItemByName = function(l, s) log("EQUIP", l, s) end }
 _G.Enum = {}
 _G.GetWeaponEnchantInfo = function() return ENCHANT end

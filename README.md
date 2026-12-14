@@ -17,11 +17,13 @@ fort pendant la pêche, et un journal de vos prises. Inspiré par
   leur volume. Options pour couper la musique et l'ambiance, garder le son quand le jeu est en
   arrière-plan, et afficher une icône sur le flotteur. Tout revient comme avant à la fin du
   lancer.
-- **Journal de pêche** : prises, prises par heure, valeur du butin, compétence de Pêche et ce
-  qu'elle a gagné, dernière prise (avec un halo et une fanfare pour les belles), historique des
-  50 dernières sessions.
+- **Journal de pêche** : prises, prises par heure, valeur du butin, compétence de Pêche, ce
+  qu'elle a gagné et le détail de son bonus (canne, appât, nourriture), dernière prise (avec un
+  halo et une fanfare pour les belles), historique des 50 dernières sessions.
 - **Scan HV** : estime la valeur de vos prises à l'hôtel des ventes. Lit aussi le scan complet
   lancé par un autre addon (Auctionator…), et peut reprendre les prix d'Auctionator.
+- **Poissons boursouflés et coffres** : un bouton « Ouvrir » dans le journal. Leur contenu est noté à
+  chaque ouverture, depuis le journal ou les sacs, et donne leur valeur.
 - **Armes rééquipées** en fermant le journal.
 - Interface en anglais et en français.
 
@@ -39,7 +41,7 @@ choisie, et chaque action vient de votre appui.
 | Commande | Effet |
 |---|---|
 | `/fnc` ou `/fishnchill` | Ouvre les options |
-| `/fishlog` | Ouvre ou ferme le journal de pêche |
+| `/fnc log` | Ouvre ou ferme le journal de pêche |
 
 ## Développement
 

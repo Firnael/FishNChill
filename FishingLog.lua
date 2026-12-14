@@ -7,11 +7,13 @@
 -- once per window at LOOT_READY or LOOT_OPENED, whichever comes first with the flag set, Auto Loot
 -- on or off.
 --
+-- Opening something from the bags is noted too, for what it's worth (Open.lua).
+--
 -- The session is FishNChillCharDB.fishingSession. Time counts while fishing (casts up to IDLE
 -- seconds apart); after GAP seconds without a cast or a catch, the next one starts a new session
 -- and the old one, if it caught anything, goes to the top of FishNChillCharDB.fishingHistory (the
 -- last KEEP). The window opens by itself at a cast while the log is on (`fishingLog`); closed by
--- the player, it stays closed until the next session (/fishlog opens it). Nothing is listened to
+-- the player, it stays closed until the next session (/fnc log opens it). Nothing is listened to
 -- while the log is off.
 
 local _, ns = ...
@@ -67,6 +69,7 @@ end
 -- skill's name changed, as with another language).
 local function Skill(s)
     local skill = ns.ProfessionSkill(FISHING_SKILL)
+    if skill then skill.parts = ns.FishingBonusParts(skill.bonus) end
     if not skill or not s then return skill end
     if not s.skill0 or s.skillName ~= skill.name then s.skill0, s.skillName = skill.cur, skill.name end
     s.gain = skill.cur - s.skill0
@@ -96,6 +99,8 @@ local function Model()
     local s = Current(false) or Session.New(time())
     local elapsed = Session.Elapsed(s, time(), IDLE)
     local rows, total = Session.Rows(s, "count")
+    local openable = ns.OpenableInBags()
+    for _, row in ipairs(rows) do row.openable = openable[row.id] end
     local perHour = ns.PerHour(s.catches, elapsed)
     local valuePerHour = total and ns.PerHour(total, elapsed)
     local valueTip
@@ -111,6 +116,7 @@ local function Model()
         footer = L[casts == 1 and "%d cast · %d%% landed" or "%d casts · %d%% landed"]:format(casts, landed)
     end
     local skill = Skill(s)
+    if skill then skill.shine = Celebrating() end
     return {
         timer = elapsed,
         stats = {
@@ -166,12 +172,16 @@ local function Window()
             if ticker then ticker:Cancel(); ticker = nil end
         end,
         onClose = function()
-            Session.Closed(Current(false), L["The Fishing Log stays closed until your next session. /fishlog brings it back."])
+            Session.Closed(Current(false), L["The Fishing Log stays closed until your next session. /fnc log brings it back."])
             if ns.FishingRearm then ns.FishingRearm() end
         end,
-        onLayout = function() if ns.LureSync then ns.LureSync() end end,
+        onLayout = function()
+            if ns.LureSync then ns.LureSync() end
+            if ns.OpenSync then ns.OpenSync() end
+        end,
     })
     if ns.AttachLure then ns.AttachLure(window) end
+    if ns.AttachOpen then ns.AttachOpen(window) end
     return window
 end
 
@@ -260,9 +270,15 @@ events:SetScript("OnEvent", function(_, event, ...)
         if ok and fishing then
             lootRead = true
             Catch()
+        elseif ns.NoteOpened(Current(false), event == "LOOT_OPENED" and select(2, ...) == true) then
+            lootRead = true
+            Refresh()
         end
+    elseif event == "LOOT_SLOT_CLEARED" then
+        ns.OpenedSlotCleared()
     elseif event == "LOOT_CLOSED" then
         lootRead = false
+        ns.OpenedClosed()
     elseif event == "SKILL_LINES_CHANGED" then
         Refresh()
     end
@@ -272,7 +288,7 @@ function ns.SetFishingLog(enable)
     on = enable and true or false
     if on then
         events:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", "player")
-        for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "SKILL_LINES_CHANGED" }) do events:RegisterEvent(e) end
+        for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED", "LOOT_SLOT_CLEARED", "SKILL_LINES_CHANGED" }) do events:RegisterEvent(e) end
     else
         events:UnregisterAllEvents()
         lootRead = false

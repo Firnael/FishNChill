@@ -61,11 +61,11 @@ do
     fr["When your pole has no lure, your fishing key first puts on the one ticked in the Fishing Log's lure row; the next press casts."] =
         "Quand votre canne n'a pas d'appât, votre touche de pêche fixe d'abord celui coché dans la ligne d'appât du journal ; l'appui suivant lance."
     fr["Fishing Log"] = "Journal de pêche"
-    fr["Opens a window while you fish with your catches, catches per hour, their value and your Fishing skill. Also /fishlog."] =
-        "Ouvre une fenêtre pendant la pêche : vos prises, les prises par heure, leur valeur et votre compétence de Pêche. Aussi avec /fishlog."
+    fr["Opens a window while you fish with your catches, catches per hour, their value and your Fishing skill. Also /fnc log."] =
+        "Ouvre une fenêtre pendant la pêche : vos prises, les prises par heure, leur valeur et votre compétence de Pêche. Aussi avec /fnc log."
     fr["Celebrate Great Catches"] = "Fêter les belles prises"
-    fr["Rare or better catches, and crates or chests to open, light up the log and play a fanfare."] =
-        "Les prises rares ou mieux, et les caisses ou coffres à ouvrir, illuminent le journal et jouent une fanfare."
+    fr["Rare or better catches, and crates or chests to open, light up the log and play a fanfare. The skill bar shines when you gain a point."] =
+        "Les prises rares ou mieux, et les caisses ou coffres à ouvrir, illuminent le journal et jouent une fanfare. La barre de compétence brille quand vous gagnez un point."
     fr["Use Auctionator's Prices"] = "Utiliser les prix d'Auctionator"
     fr["With Auctionator installed, the log can price your catch with its data too, using whichever price is fresher, its own or Scan AH's."] =
         "Si Auctionator est installé, le journal peut aussi estimer vos prises avec ses données, en prenant le prix le plus récent entre le sien et celui du Scan HV."
@@ -105,13 +105,16 @@ do
         "Cherche le prix de vos prises à l'hôtel des ventes, qui doit être ouvert."
     fr["History"] = "Historique"
     fr["New session"] = "Nouvelle session"
+    fr["Open"] = "Ouvrir"
+    fr["Holds %s, from %d opened."] = "Contenu : %s, sur %d ouvert."
+    fr["Holds %s on average, from %d opened."] = "Contenu : %s en moyenne, sur %d ouverts."
     fr["Fishing settings"] = "Réglages de pêche"
     fr["Fishing History"] = "Historique de pêche"
     fr["%d catch"] = "%d prise"
     fr["%d catches"] = "%d prises"
     fr[" · Fishing +%d"] = " · Pêche +%d"
-    fr["The Fishing Log stays closed until your next session. /fishlog brings it back."] =
-        "Le journal de pêche reste fermé jusqu'à votre prochaine session. /fishlog le rouvre."
+    fr["The Fishing Log stays closed until your next session. /fnc log brings it back."] =
+        "Le journal de pêche reste fermé jusqu'à votre prochaine session. /fnc log le rouvre."
 
     -- Lure.lua
     fr["Click to put it on your fishing pole."] = "Cliquez pour le fixer sur votre canne."
