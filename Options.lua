@@ -299,7 +299,7 @@ local function Rows(page, top)
         L["While you fish, an icon marks your bobber once your fishing key can reach it."],
         ns.Setting("fishingIcon", true), Caller("SetFishingIcon"))
     at = Switch(page, at, -10, L["Lure Before Casting"],
-        L["When your pole has no lure, your fishing key first puts on the one ticked in the Fishing Log's lure row; the next press casts."],
+        L["When your pole has no lure, your fishing key first puts on the one ticked in the Fishing Log's lure row; the next press casts. No lure where your skill is already enough to miss nothing."],
         ns.Setting("fishingAutoLure", true), Caller("SetFishingAutoLure"))
 
     local function Redraw() if ns.FishingLogRefresh then ns.FishingLogRefresh() end end

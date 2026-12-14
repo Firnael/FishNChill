@@ -160,9 +160,14 @@ local function SlotTip(self)
         GameTooltip:AddLine(L["Lure on your pole: %s left."]:format(ns.Duration(left)), 1, 1, 1, true)
     else
         GameTooltip:AddLine(L["No lure on your fishing pole"], 1, 1, 1)
+        local own, needed = ns.FishingLureUnneeded()
+        if own then
+            GameTooltip:AddLine(L["Your skill of %d is enough to miss nothing here (%d): your fishing key casts without one."]:format(own, needed),
+                0.25, 1, 0.25, true)
+        end
         if On() and #Owned() > 0 then
             GameTooltip:AddLine(L["Click a lure at the right of this row to put it on."], 0.7, 0.7, 0.7, true)
-        elseif #Owned() == 0 then
+        elseif #Owned() == 0 and not own then
             GameTooltip:AddLine(L["You have no lures in your bags."], 1, 0.1, 0.1, true)
         end
     end
@@ -183,9 +188,10 @@ function ns.LureRow()
         }
     end
     local offered = On() and #Choices() or 0
+    local unneeded = ns.FishingLureUnneeded() ~= nil
     return {
-        name = L["No lure on your fishing pole"], none = true, value = 0, max = 1,
-        right = #Owned() == 0 and L["None in your bags"] or nil,
+        name = unneeded and L["No lure: not needed here"] or L["No lure on your fishing pole"], none = true, value = 0, max = 1,
+        right = #Owned() == 0 and not unneeded and L["None in your bags"] or nil,
         slots = offered, tip = SlotTip,
     }
 end
@@ -200,7 +206,7 @@ local function ButtonTip(self)
     GameTooltip:SetItemByID(id)
     GameTooltip:AddLine(" ")
     GameTooltip:AddLine(L["Click to put it on your fishing pole."], 0.7, 0.7, 0.7, true)
-    if id == Current() then
+    if id == Current() and not ns.FishingLureUnneeded() then
         GameTooltip:AddLine(L["Your fishing key puts this one on."], 0.7, 0.7, 0.7, true)
     end
     GameTooltip:Show()

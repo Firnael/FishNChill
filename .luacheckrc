@@ -17,13 +17,13 @@ read_globals = {
     -- Lua extensions in the client
     "date", "time", "strsplit", "hooksecurefunc", "issecretvalue",
     -- Namespaces and enums
-    "C_AuctionHouse", "C_Container", "C_Item", "C_Spell", "C_Timer", "C_TooltipInfo", "C_UnitAuras", "Enum",
+    "C_AuctionHouse", "C_Container", "C_Item", "C_Map", "C_Spell", "C_Timer", "C_TooltipInfo", "C_UnitAuras", "Enum",
     "NineSliceUtil", "Settings",
     -- Other addons, read when they're installed
     "Auctionator",
     -- Functions
     "BreakUpLargeNumbers", "debugprofilestop", "GetAuctionItemInfo", "GetNumAuctionItems", "QueryAuctionItems", "ClearOverrideBindings", "CreateFrame", "EquipItemByName", "GameTooltip_Hide",
-    "GetBindingAction", "GetBindingText", "GetBuildInfo", "GetCVar", "GetItemCount", "GetItemInfo", "GetLootSourceInfo", "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
+    "GetBindingAction", "GetBindingText", "GetBuildInfo", "GetCVar", "GetItemCount", "GetItemInfo", "GetLootSourceInfo", "GetInstanceInfo", "GetRealZoneText", "GetSubZoneText", "GetZoneText", "IsInInstance", "GetInventoryItemID", "GetInventoryItemLink", "GetInventoryItemTexture",
     "GetLocale", "GetLootSlotInfo", "GetNumSkillLines", "GetSkillLineInfo", "GetLootSlotLink", "GetLootSlotType", "GetNumLootItems",
     "GetProfessionInfo", "GetProfessions", "GetTime", "GetWeaponEnchantInfo", "HandleModifiedItemClick", "InCombatLockdown",
     "IsAltKeyDown", "IsControlKeyDown", "IsFishingLoot", "IsMetaKeyDown", "IsMouselooking",
@@ -33,6 +33,6 @@ read_globals = {
     "AuctionFrame", "AuctionHouseFrame", "ChatFrame1", "DEFAULT_CHAT_FRAME", "GameTooltip", "WorldFrame",
     "GameFontDisableSmall", "GameFontHighlightSmall", "GameFontNormalSmall", "UIErrorsFrame", "UIParent",
     -- Strings and constants
-    "ADDONS", "NUM_BAG_SLOTS", "COPPER_AMOUNT", "GOLD_AMOUNT", "SILVER_AMOUNT", "INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "ITEM_QUALITY_COLORS",
+    "ADDONS", "NUM_BAG_SLOTS", "PixelUtil", "COPPER_AMOUNT", "GOLD_AMOUNT", "SILVER_AMOUNT", "INVSLOT_MAINHAND", "INVSLOT_OFFHAND", "ITEM_QUALITY_COLORS",
     "LOCKED", "SETTINGS", "SOUNDKIT",
 }

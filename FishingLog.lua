@@ -116,7 +116,10 @@ local function Model()
         footer = L[casts == 1 and "%d cast · %d%% landed" or "%d casts · %d%% landed"]:format(casts, landed)
     end
     local skill = Skill(s)
-    if skill then skill.shine = Celebrating() end
+    if skill then
+        skill.shine = Celebrating()
+        skill.tip = function() ns.FishingZoneTip(skill.cur + (skill.bonus or 0)) end
+    end
     return {
         timer = elapsed,
         stats = {
@@ -125,6 +128,7 @@ local function Model()
             { label = L["Value"], value = ns.Money(total), tip = valueTip },
         },
         skills = skill and { skill } or nil,
+        buffs = ns.FishingBuffs(),
         lure = ns.LureRow and ns.LureRow(),
         latest = Session.Card(s, L["Latest catch"], CATCH_BY_QUALITY),
         items = rows,

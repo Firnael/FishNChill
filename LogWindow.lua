@@ -13,12 +13,13 @@ local L = ns.L
 
 local WIDTH = 310
 local PAD = 14                 -- inside the dress's gold rim, with some air
-local TILE_H, BAR_H, CARD_H, ALSO_H, ROW_H = 44, 30, 46, 24, 22
-local MAX_ROWS, MAX_BARS, MAX_ALSO = 10, 2, 7
+local TILE_H, BAR_H, BUFF_H, CARD_H, ALSO_H, ROW_H = 44, 30, 22, 46, 24, 22
+local MAX_ROWS, MAX_BARS, MAX_BUFFS, MAX_ALSO = 10, 2, 2, 7
 local LURE_ICON, LURE_SPOTS = 24, 3
 local PANEL_H, ENTRY_H, ENTRY_ICONS = 300, 66, 8
 local HALO, RAYS, FX_SECONDS = 56, 84, 3.8
 local OPEN_W = 44
+local PART_ICON = 16             -- the skill bonus' icons, their edge included
 local SPARK_SECONDS, GLOW_SECONDS = 0.6, 1
 local QUESTION_MARK = 134400
 local BAR_TEXTURE = "Interface\\PaperDollInfoFrame\\UI-Character-Skills-Bar"
@@ -208,6 +209,68 @@ local function Bar(f, r, g, b)
     rim:SetPoint("BOTTOMRIGHT", 3, -3)
     rim:SetBackdrop({ edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border", edgeSize = 10 })
     rim:SetBackdropBorderColor(ns.GOLD.r * 0.8, ns.GOLD.g * 0.8, ns.GOLD.b * 0.8, 0.9)
+    return row
+end
+
+-- The skill's line goes on past its name with the bonus' parts, row:Part(i): an icon in a silver
+-- edge one screen pixel wide, then text (an icon written in a text can't have an edge).
+local function PartsOfSkill(row)
+    row.parts = {}
+    function row:Part(i)
+        local bit = self.parts[i]
+        if bit then return bit end
+        bit = CreateFrame("Frame", nil, self)
+        bit:SetSize(PART_ICON, PART_ICON)
+        bit:SetPoint("LEFT", i == 1 and self.name or self.parts[i - 1].text, "RIGHT", 3, 0)
+        local edge = bit:CreateTexture(nil, "BACKGROUND")
+        edge:SetAllPoints()
+        edge:SetColorTexture(0.75, 0.75, 0.78)
+        local px = PixelUtil and PixelUtil.GetNearestPixelSize(1, self:GetEffectiveScale(), 1) or 1
+        bit.pic = bit:CreateTexture(nil, "ARTWORK")
+        bit.pic:SetPoint("TOPLEFT", px, -px)
+        bit.pic:SetPoint("BOTTOMRIGHT", -px, px)
+        bit.pic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        bit.text = Label(bit, "GameFontHighlightSmall", 0.85, 0.85, 0.87)
+        bit.text:SetPoint("LEFT", bit, "RIGHT", 3, 0)
+        self.parts[i] = bit
+        return bit
+    end
+end
+
+-- Pointed at, a skill shows what the log says of it (`tip`, a function that fills the tooltip). Only
+-- the pointing is taken: a drag that starts on the bar still moves the window.
+local function SkillTip(row)
+    if not row.tip then return end
+    GameTooltip:SetOwner(row, "ANCHOR_TOP")
+    row.tip()
+    GameTooltip:Show()
+end
+
+local function TipSkillBar(row)
+    row:SetScript("OnEnter", SkillTip)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetMouseClickEnabled(false)
+end
+
+-- A buff that helps fishing: its icon, name and time left, and the game's own tooltip.
+local function BuffRow(f)
+    local row = CreateFrame("Frame", nil, f)
+    row:SetSize(WIDTH - PAD * 2, BUFF_H)
+    row.icon = ItemIcon(row, 16)
+    row.icon:SetPoint("TOPLEFT")
+    row.left = Label(row, "GameFontHighlightSmall", 0.6, 0.6, 0.65)
+    row.left:SetPoint("TOPRIGHT", 0, -2)
+    row.name = OneLine(Label(row, "GameFontHighlightSmall", 0.12, 1, 0))
+    row.name:SetPoint("TOPLEFT", 22, -2)
+    row.name:SetPoint("RIGHT", row.left, "LEFT", -6, 0)
+    row:SetScript("OnEnter", function(self)
+        if not (self.auraID and GameTooltip.SetUnitBuffByAuraInstanceID) then return end
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetUnitBuffByAuraInstanceID("player", self.auraID)
+        GameTooltip:Show()
+    end)
+    row:SetScript("OnLeave", GameTooltip_Hide)
+    row:SetMouseClickEnabled(false)
     return row
 end
 
@@ -656,7 +719,11 @@ function ns.NewLogWindow(spec)
         for i = 1, MAX_BARS do
             f.skills[i] = Bar(f, 0.25, 0.4, 0.9)                           -- the old skill window's blue
             DressSkillBar(f.skills[i])
+            TipSkillBar(f.skills[i])
+            PartsOfSkill(f.skills[i])
         end
+        f.buffs = {}
+        for i = 1, MAX_BUFFS do f.buffs[i] = BuffRow(f) end
         f.lure = Bar(f, 1, 0.7, 0)                                         -- the cast bar's yellow
         DressLureBar(f.lure)
         f.card = Card(f)
@@ -691,12 +758,27 @@ function ns.NewLogWindow(spec)
 
     -- "Fishing 225 (200 +25) / 300": the skill that counts in white, and with a bonus, the base and
     -- the bonus in green, as the character sheet writes it. With the bonus' parts ({ icon, value }),
-    -- each behind its icon: "(200 + [pole] 20 + [lure] 75)".
-    local function Detail(sk)
-        if not (sk.parts and #sk.parts > 0) then return ("%+d"):format(sk.bonus) end
-        local out = {}
-        for i, part in ipairs(sk.parts) do out[i] = ("+ |T%s:12:12:0:0:64:64:5:59:5:59|t %d"):format(part.icon, part.value) end
-        return table.concat(out, " ")
+    -- each behind its icon: "(200 + [pole] 20 + [lure] 75)". Returns the line's width.
+    local function DrawSkillText(row, sk)
+        local bonus = tonumber(sk.bonus) or 0
+        local parts = bonus ~= 0 and sk.parts or {}
+        if bonus == 0 then
+            row.name:SetText(("%s |cffffffff%d|r / %d"):format(sk.name, sk.cur, sk.max))
+        elseif #parts == 0 then
+            row.name:SetText(("%s |cffffffff%d|r |cff1eff00(%d %+d)|r / %d"):format(sk.name, sk.cur + bonus, sk.cur, bonus, sk.max))
+        else
+            row.name:SetText(("%s |cffffffff%d|r |cff1eff00(%d +|r"):format(sk.name, sk.cur + bonus, sk.cur))
+        end
+        local width = row.name:GetStringWidth()
+        for i, part in ipairs(parts) do
+            local bit = row:Part(i)
+            bit.pic:SetTexture(part.icon)
+            bit.text:SetText(i < #parts and ("|cff1eff00%d +|r"):format(part.value) or ("|cff1eff00%d)|r / %d"):format(part.value, sk.max))
+            bit:Show()
+            width = width + PART_ICON + 6 + bit.text:GetStringWidth()
+        end
+        for i = #parts + 1, #row.parts do row.parts[i]:Hide() end
+        return width
     end
 
     local function DrawSkills(m, y)
@@ -707,11 +789,7 @@ function ns.NewLogWindow(spec)
                 local bonus = tonumber(sk.bonus) or 0
                 row:ClearAllPoints()
                 row:SetPoint("TOPLEFT", PAD, y)
-                if bonus ~= 0 then
-                    row.name:SetText(("%s |cffffffff%d|r |cff1eff00(%d %s)|r / %d"):format(sk.name, sk.cur + bonus, sk.cur, Detail(sk), sk.max))
-                else
-                    row.name:SetText(("%s |cffffffff%d|r / %d"):format(sk.name, sk.cur, sk.max))
-                end
+                local width = DrawSkillText(row, sk)
                 local top = math.max(1, sk.max)
                 row.bar:SetMinMaxValues(0, top)
                 row.bar:SetValue(sk.cur)
@@ -720,7 +798,7 @@ function ns.NewLogWindow(spec)
                 if sk.gain and sk.gain > 0 then
                     row.gain:SetText(L["+%d this session"]:format(sk.gain))
                     -- a long detail leaves room for the number alone
-                    if row.name:GetStringWidth() + row.gain:GetStringWidth() + 8 > WIDTH - PAD * 2 then
+                    if width + row.gain:GetStringWidth() + 8 > WIDTH - PAD * 2 then
                         row.gain:SetText(("+%d"):format(sk.gain))
                     end
                     row.gain:SetTextColor(0.12, 1, 0)
@@ -732,7 +810,26 @@ function ns.NewLogWindow(spec)
                 end
                 if sk.shine and row.drawn and row.drawnName == sk.name and sk.cur > row.drawn then row:SkillUp(sk.cur / top) end
                 row.drawn, row.drawnName = sk.cur, sk.name
+                row.tip = sk.tip
+                if GameTooltip:IsOwned(row) then SkillTip(row) end   -- the zone or a lure changed
                 y = y - BAR_H
+            end
+        end
+        return y
+    end
+
+    local function DrawBuffs(m, y)
+        for i, row in ipairs(f.buffs) do
+            local buff = m.buffs and m.buffs[i]
+            row:SetShown(buff ~= nil)
+            if buff then
+                row:ClearAllPoints()
+                row:SetPoint("TOPLEFT", PAD, y)
+                row.auraID = buff.auraID
+                row.icon:Set(buff.icon)
+                row.name:SetText(buff.name or "")
+                row.left:SetText(buff.left and L["%s left"]:format(ns.Clock(buff.left)) or "")
+                y = y - BUFF_H
             end
         end
         return y
@@ -848,6 +945,7 @@ function ns.NewLogWindow(spec)
         f.timer:SetText(ns.Clock(m.timer))
         local y = DrawTiles(m)
         y = DrawSkills(m, y)
+        y = DrawBuffs(m, y)
         y = DrawLure(m, y)
         y = DrawCard(m, y)
         y = DrawItems(m, y) - 6

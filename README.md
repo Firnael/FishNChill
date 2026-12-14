@@ -12,14 +12,16 @@ fort pendant la pêche, et un journal de vos prises. Inspiré par
   appui ramasse le butin (si le butin automatique est désactivé). Flotteur tombé trop loin :
   visez-le et appuyez. En combat, la touche continue de lancer et de ferrer.
 - **Appât avant de lancer** : sans appât sur la canne, la touche pose d'abord celui choisi dans le
-  journal.
+  journal, sauf là où votre compétence suffit déjà pour ne rien rater.
 - **Plouf plus fort** pendant la pêche, avec le multiple de votre choix ; vos autres sons gardent
   leur volume. Options pour couper la musique et l'ambiance, garder le son quand le jeu est en
   arrière-plan, et afficher une icône sur le flotteur. Tout revient comme avant à la fin du
   lancer.
 - **Journal de pêche** : prises, prises par heure, valeur du butin, compétence de Pêche, ce
   qu'elle a gagné et le détail de son bonus (canne, appât, nourriture), dernière prise (avec un
-  halo et une fanfare pour les belles), historique des 50 dernières sessions.
+  halo et une fanfare pour les belles), historique des 50 dernières sessions. Au survol de la
+  compétence, celle que la zone demande. Le buff d'un râtelier ou d'une hutte de pêche et
+  celui de la nourriture de pêche y apparaissent avec leur temps restant.
 - **Scan HV** : estime la valeur de vos prises à l'hôtel des ventes. Lit aussi le scan complet
   lancé par un autre addon (Auctionator…), et peut reprendre les prix d'Auctionator.
 - **Poissons boursouflés et coffres** : un bouton « Ouvrir » dans le journal. Leur contenu est noté à

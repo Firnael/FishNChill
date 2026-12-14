@@ -5,6 +5,10 @@
 -- pole's temporary enchant (Lure.lua), the buffs from their aura. The total stays the game's word:
 -- what the known parts leave over is a part of its own (an enchant on the gloves, say), and parts
 -- that add up to more than it, as for a moment after a swap, aren't shown at all.
+--
+-- A camp's fishing rack and hut give a buff of another kind: no skill, but extra catches for an
+-- hour. It has a line of its own in the log with its time left, and so has fishing food
+-- (ns.FishingBuffs).
 
 local _, ns = ...
 
@@ -38,6 +42,40 @@ local function Buff(spellID)
     local icon = aura.icon
     if not icon or ns.IsSecretV(icon) then icon = OTHER_ICON end
     return { icon = icon, value = tonumber(value) }
+end
+
+-- The buffs with a line of their own in the log, in its order; of several on one line, the first
+-- that's on.
+local TIMED = {
+    { 1280342, 1280341 },   -- extra catches: Rare Fishing (a hut), Uncommon Fishing (a rack)
+    { 1249521 },            -- Well Fed from fishing food; other food's has another ID, and no place here
+}
+local seen = {}   -- by line, the last one seen: in combat the game may keep auras to itself
+
+local function TimedBuff(line, spells)
+    local get = C_UnitAuras and C_UnitAuras.GetPlayerAuraBySpellID
+    if not get then return nil end
+    if not InCombatLockdown() then seen[line] = nil end
+    for _, spellID in ipairs(spells) do
+        local ok, aura = pcall(get, spellID)
+        if ok and not ns.IsSecretV(aura) and type(aura) == "table"
+            and not (ns.IsSecretV(aura.name) or ns.IsSecretV(aura.icon) or ns.IsSecretV(aura.expirationTime)) then
+            seen[line] = { name = aura.name, icon = aura.icon, ends = tonumber(aura.expirationTime) or 0, auraID = aura.auraInstanceID }
+            break
+        end
+    end
+    local buff = seen[line]
+    if not buff then return nil end
+    local left = buff.ends > 0 and buff.ends - GetTime() or nil
+    if left and left <= 0 then return nil end
+    return { name = buff.name, icon = buff.icon, left = left, auraID = buff.auraID }
+end
+
+-- Those that are on, { { name, icon, left = seconds, auraID }, ... }.
+function ns.FishingBuffs()
+    local list = {}
+    for line, spells in ipairs(TIMED) do list[#list + 1] = TimedBuff(line, spells) end
+    return list
 end
 
 -- The parts of the bonus `total`, { { icon, value }, ... }, or nil when they can't be told.

@@ -58,8 +58,8 @@ do
     fr["While you fish, an icon marks your bobber once your fishing key can reach it."] =
         "Pendant la pêche, une icône marque votre flotteur dès que votre touche de pêche peut l'atteindre."
     fr["Lure Before Casting"] = "Appât avant de lancer"
-    fr["When your pole has no lure, your fishing key first puts on the one ticked in the Fishing Log's lure row; the next press casts."] =
-        "Quand votre canne n'a pas d'appât, votre touche de pêche fixe d'abord celui coché dans la ligne d'appât du journal ; l'appui suivant lance."
+    fr["When your pole has no lure, your fishing key first puts on the one ticked in the Fishing Log's lure row; the next press casts. No lure where your skill is already enough to miss nothing."] =
+        "Quand votre canne n'a pas d'appât, votre touche de pêche fixe d'abord celui coché dans la ligne d'appât du journal ; l'appui suivant lance. Aucun appât là où votre compétence suffit déjà pour ne rien rater."
     fr["Fishing Log"] = "Journal de pêche"
     fr["Opens a window while you fish with your catches, catches per hour, their value and your Fishing skill. Also /fnc log."] =
         "Ouvre une fenêtre pendant la pêche : vos prises, les prises par heure, leur valeur et votre compétence de Pêche. Aussi avec /fnc log."
@@ -85,6 +85,9 @@ do
     fr["Lure"] = "Appât"
     fr["%s left"] = "encore %s"
     fr["No lure on your fishing pole"] = "Aucun appât sur votre canne"
+    fr["No lure: not needed here"] = "Aucun appât : pas besoin ici"
+    fr["Your skill of %d is enough to miss nothing here (%d): your fishing key casts without one."] =
+        "Votre compétence de %d suffit pour ne rien rater ici (%d) : la touche de pêche lance sans appât."
     fr["%d cast · %d%% landed"] = "%d lancer · %d %% de réussite"
     fr["%d casts · %d%% landed"] = "%d lancers · %d %% de réussite"
     fr["No prices yet: open the Auction House and press Scan AH."] =
@@ -106,6 +109,13 @@ do
     fr["History"] = "Historique"
     fr["New session"] = "Nouvelle session"
     fr["Open"] = "Ouvrir"
+    fr["Fishing"] = "Pêche"
+    fr["The skill this zone asks for isn't known."] = "La compétence demandée par cette zone n'est pas connue."
+    fr["This zone's level is an estimate, from what players catch there."] =
+        "Le niveau de cette zone est une estimation, d'après les prises des joueurs."
+    fr["Skill to miss nothing"] = "Compétence pour ne rien rater"
+    fr["Your skill"] = "Votre compétence"
+    fr["Casts that land"] = "Lancers réussis"
     fr["Holds %s, from %d opened."] = "Contenu : %s, sur %d ouvert."
     fr["Holds %s on average, from %d opened."] = "Contenu : %s en moyenne, sur %d ouverts."
     fr["Fishing settings"] = "Réglages de pêche"

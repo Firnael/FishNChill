@@ -9,7 +9,9 @@
 --   point  the bobber is out of that reach but under the cursor: the right-click action. It turns
 --          on mouselook as the key goes down and acts when it comes up, so while mouselook is on
 --          the binding is left alone (checked again every RECHECK s) or the release would be lost
---   lure   not fishing, the pole bare, and the lure ticked in the log's lure row in the bags
+--   lure   not fishing, the pole bare, the skill too low to miss nothing in this zone without one
+--          (Zones.lua; a zone of unknown level counts as such), and the lure ticked in the log's
+--          lure row in the bags
 --          (`fishingAutoLure`): a secure button that uses it on the pole. Once it's on, the key
 --          casts; when it runs out (a timer set to its end, as the game may not say), lure again
 --   cast   otherwise: a secure button whose macro casts Fishing, unless flying, stealthed,
@@ -124,7 +126,7 @@ end
 -- The lure the key should put on now, or nil (a hidden enchant counts as a lure: the key casts).
 local function LureDue()
     if not (ns.Setting("fishingAutoLure", true) and ns.LureCurrent and ns.LureCount) then return nil end
-    if not (ns.FishingPoleEquipped() and PoleIsBare()) then return nil end
+    if not (ns.FishingPoleEquipped() and PoleIsBare()) or ns.FishingLureUnneeded() then return nil end
     local itemID = ns.LureCurrent()
     if itemID and ns.LureCount(itemID) > 0 then return itemID end
 end
@@ -228,7 +230,9 @@ end
 -----------------------------
 -- Events
 -----------------------------
-local EVENTS = { "LOOT_OPENED", "LOOT_CLOSED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED" }
+local EVENTS = { "LOOT_OPENED", "LOOT_CLOSED", "PLAYER_EQUIPMENT_CHANGED", "PLAYER_ENTERING_WORLD", "BAG_UPDATE_DELAYED",
+    -- whether a lure is needed: the zone, the skill and its buffs
+    "ZONE_CHANGED", "ZONE_CHANGED_INDOORS", "ZONE_CHANGED_NEW_AREA", "SKILL_LINES_CHANGED" }
 
 frame:SetScript("OnEvent", function(self, event, ...)
     if event == "LOOT_OPENED" then
@@ -256,9 +260,11 @@ function ns.SetFishing(enable)
     if on then
         for _, event in ipairs(EVENTS) do frame:RegisterEvent(event) end
         frame:RegisterUnitEvent("UNIT_INVENTORY_CHANGED", "player")
+        frame:RegisterUnitEvent("UNIT_AURA", "player")
     else
         for _, event in ipairs(EVENTS) do frame:UnregisterEvent(event) end
         frame:UnregisterEvent("UNIT_INVENTORY_CHANGED")
+        frame:UnregisterEvent("UNIT_AURA")
         lootOpen = false
     end
     ns.Cast.Enable(on)
